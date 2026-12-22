@@ -779,3 +779,56 @@ html.family-v2 .selection-gallery .track-stars { background: #07162c; padding: 4
   html.family-v2 .selection-gallery .car-preview { height: clamp(65px, calc(var(--game-vh,1vh) * 16), 160px); }
   html.family-v2 .selection-gallery .track-icon { margin-bottom: clamp(6px, calc(var(--game-vh,1vh) * 5 - 22px), 54px); }
 }
+
+/* The mode shares the launch row; it never displaces the driving controls. */
+.garage-launch select, .mission-row select {
+  min-height: 44px; min-width: 0; padding: 4px 12px; border: 0; border-radius: 16px;
+  color: var(--family-ink); background: var(--family-panel); font: inherit; box-shadow: var(--tl-shadow);
+}
+.garage-launch select { width: min(45%, 280px); }
+html.family-v2 #play-button { min-width: 0; width: min(44%, 320px); padding-inline: 6px; }
+.mission-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.mission-row .track-advice { flex: 1; }
+#mission { flex: 2; font-size: clamp(.78rem, 1.6vw, 1.1rem); }
+#objective { font-size: .83rem; color: #ffdc78; }
+#track-gallery.fixed-stage { display: block; width: min(100%, 480px); margin: auto; }
+.fixed-stage .gallery-arrow, .fixed-stage .track-card:not([aria-pressed=true]),
+html.family-v2 #next-track-button[hidden], .star-count[hidden] { display: none; }
+.fixed-stage button { cursor: default; }
+html.family-v2 #pit { padding: 76px 10px 8px; background: #071730bd; }
+html.family-v2 #pit .modal { max-height: 100%; overflow-y: auto; padding: 12px; }
+html.family-v2 #pit h2 { font-size: clamp(1.1rem, 3vw, 1.7rem); line-height: 1.6; }
+#pit img { width: clamp(60px, 19vh, 150px); background: white; border-radius: 16px; }
+#pit .sequence { font-size: clamp(1.25rem, 4vw, 2rem); }
+#pit .answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
+#pit button { min-width: 52px; min-height: 44px; padding: 4px 14px; font: inherit; }
+#pit .answers button { color: white; background: #194680; font-size: 1.35rem; }
+#pit p { margin: 3px; }
+#pit button:focus-visible, .garage select:focus-visible { outline: 3px solid #dd8100; outline-offset: 2px; }
+@media (max-width: 600px) {
+  .garage-launch { gap: 5px; }
+  .garage-launch select { width: 65%; padding-inline: 4px; font-size: .85rem; }
+  html.family-v2 #play-button { width: 35%; }
+  .mission-row { flex-wrap: wrap; }
+  #mission { flex-basis: 100%; order: 1; }
+}
+@media (max-height: 520px) {
+  #mission { font-size: .76rem; line-height: 1.4; }
+  html.family-v2 #pit { padding-top: 62px; }
+  html.family-v2 #pit .modal { padding: 5px; }
+  #pit img { float: left; margin: 0 6px; }
+  #pit button { padding-inline: 9px; }
+}
+#pit small { display: block; font-size: .68rem; line-height: 1.6; }
+@media (min-width: 700px) and (min-height: 570px) {
+  html.family-v2 .selection-gallery .car-card[aria-pressed=true] .car-preview img {
+    transform: scale(1.18); transform-origin: center 68%;
+  }
+  html.family-v2 .selection-gallery .car-preview { margin-bottom: 7px; }
+}
+@media (max-height: 520px) and (min-width: 600px) {
+  html.family-v2.game-short .selection-gallery .car-preview {
+    height: clamp(30px, calc(var(--game-vh, 1vh) * 42 - 105px), 80px);
+  }
+  html.family-v2.game-short .selection-gallery .car-preview::before { inset-inline: 17%; }
+}

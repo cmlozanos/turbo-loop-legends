@@ -125,3 +125,15 @@ Los controles reservan las flechas durante la conducción, no al escribir o sele
 - La PWA precarga también CSS, script, TTF y licencia OFL del kit. Se espera `FamilyV2.fontReady` antes de crear los textos Phaser.
 
 Consulta [las notas y los límites de validación de V2](docs/RELEASE_2.0.0.md).
+
+## Modalidades
+
+Junto a **JUGAR** se elige la modalidad. La carrera clásica sigue siendo la inicial. No hace falta conexión tras completar la primera carga.
+
+- **Campeonato:** ocho etapas ordenadas por dificultad. Si la siguiente exige otro coche, se vuelve al garaje indicando los compatibles. Cambiar de coche no reinicia la etapa. Cambiar de modalidad o recargar inicia una copa nueva.
+- **Contrarreloj:** se mide el tiempo de simulación, sin contar pausas. La mejor marca de cada pista se guarda localmente junto al progreso anterior.
+- **Cazatesoros:** encuentra al menos ocho gemas y cruza la meta. No sustituye tus récords de estrellas.
+- **Conducción libre:** practica en el circuito elegido sin barreras, reloj ni puntos. Conserva los saltos, el turbo y la recuperación en los puntos de control.
+- **Ruta de las letras, Rally de palabras, Carrera matemática y Memoria Turbo:** tres paradas educativas por circuito. Tras los puntos 1, 3 y 5, el juego espera contacto con el suelo, fuera de un looping, y pausa el coche. Completa la palabra letra a letra, identifica el dibujo, elige el resultado o repite la secuencia. Puedes equivocarte y reintentar sin perder la carrera. Pulsa **Seguir** para volver a conducir. Los retos de entrada y de diez minutos son independientes.
+
+Fácil, Medio y Difícil presentan dos, tres o cuatro opciones. Las palabras tienen hasta tres, cuatro o al menos cinco letras respectivamente; las secuencias crecen de dos a cuatro señales. Las sumas llegan a cinco o nueve; en Difícil también hay restas sin negativos. [Pictogramas y licencia](public/READING_ASSETS.md).

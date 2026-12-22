@@ -27,3 +27,9 @@ filtros en tiempo de ejecución ni texturas descargadas.
 ## Galería y escenarios de Turbo Loop
 
 Cada `TrackId` tiene una lámina SVG local en `src/game/posters.ts`. La misma lámina se usa en la tarjeta y en la pared del garaje. El perfil superpuesto sigue calculándose a partir de los puntos de colisión. El modo compacto conserva los mandos y el texto antes de ampliar el arte. En carrera, `src/game/scenery.ts` dibuja tres planos con variantes de día y noche; no añade cuerpos físicos ni imágenes de red. Para revisar cambios, recorrer las ocho selecciones (`gallery.spec.ts`), rotar (`layout-fit.spec.ts`), cambiar aspecto durante la carrera (`refinement.spec.ts`) y medir geometría y reutilización de texturas (`performance.spec.ts`). No equiparar carga WebGL en emulación con FPS de la tablet.
+
+## Vehículos y modos
+
+Las siluetas y las llantas de Cometa, Lince, Titán, Chispa, Gecko y Mamut se generan con `tools/build-car-art.py` (ver instrucciones en su cabecera). Conservar los centros de rueda y exportar los cuerpos transparentes a 640×300. En modo ligero, Phaser prepara una sola copia suavizada de 256×120 por coche, compensando su escala sin cambiar las colisiones. Los motivos del suelo comparten la visibilidad por tramos con los objetos del paisaje. Probar `tests/e2e/road-effects.spec.ts`, `performance.spec.ts` y `gallery.spec.ts` además de revisar las seis vistas en carrera y garaje.
+
+`src/game/modes.ts` define la copa y las actividades. `pitStop.ts` mantiene la secuencia fuera del bucle físico; la pausa no necesita temporizadores. Comprobar `tests/modes.test.ts` y `tests/e2e/modes.spec.ts`, incluidos error, reto periódico, reanudación, récord tras recarga y transición de etapa. La marca se basa en pasos físicos de 1/60 s, no en fotogramas dibujados.

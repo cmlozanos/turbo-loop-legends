@@ -1,3 +1,5 @@
+import { challenge, championship, educational, levels, modes, treasureGoal, type Mode, type Word } from './game/modes';
+import { pitStop } from './game/pitStop';
 import {visibleViewport,updateViewportVariables} from "./game/viewport";
 import { bindGallery, galleryOffset } from "./game/gallery";
 import { poster } from "./game/posters";
@@ -53,6 +55,10 @@ let toastTimer: number | undefined;
 let sceneAdded = false;
 let installPrompt: BeforeInstallPromptEvent | undefined;
 let recommendedCar: CarId | undefined;
+let mode: Mode = 'classic';
+let stage = 0;
+let solved = 0;
+let finishTimer: number | undefined;
 let raceStars = 0;
 let raceStarTotal = 0;
 
@@ -115,8 +121,13 @@ app.innerHTML = `
           <p class="picker-label">Elige pista</p>
           <div class="selection-gallery" id="track-gallery" tabindex="0" role="region" aria-label="Galería de pistas"><button class="gallery-arrow" id="track-prev" aria-label="Pista anterior">‹</button><div id="track-grid" class="track-grid" role="group" aria-label="Elige una pista"></div><button class="gallery-arrow" id="track-next" aria-label="Pista siguiente">›</button></div>
         </div>
-        <div id="track-advice" class="track-advice" aria-live="polite"></div>
+        <div class="mission-row">
+          <div id="track-advice" class="track-advice" aria-live="polite"></div>
+          <span id="mission" aria-live="polite" hidden></span>
+          <select id="level" aria-label="Dificultad educativa" hidden>${levels.map(name => `<option>${name}</option>`).join('')}</select>
+        </div>
         <div class="garage-launch">
+          <select id="mode" aria-label="Modo de juego">${Object.entries(modes).map(([id,[name]]) => `<option value="${id}">${name}</option>`).join('')}</select>
           <button id="play-button" class="primary-button">JUGAR</button>
         </div>
         <div class="settings-row" aria-label="Ajustes">
@@ -129,8 +140,9 @@ app.innerHTML = `
         </div>
       </div>
     </section>
+    <section id="pit" class="screen" hidden><div class="modal" role="group" aria-label="Parada educativa"></div></section>
     <section id="hud" class="hud" aria-label="Controles de carrera" hidden>
-      <div class="speedometer" id="speedometer" aria-live="off"><strong id="speed" class="speed-value">0</strong><span class="speed-unit">km/h</span><span class="star-count" aria-label="Estrellas recogidas"><span aria-hidden="true">⭐</span> <b id="stars">0</b></span></div>
+      <div class="speedometer" id="speedometer" aria-live="off"><strong id="speed" class="speed-value">0</strong><span class="speed-unit">km/h</span><span class="star-count" aria-label="Estrellas recogidas"><span aria-hidden="true">⭐</span> <b id="stars">0</b></span><div id="objective"></div></div>
       <button class="icon-button reset-button" data-control="reset" aria-label="Volver al último punto de control">↻</button>
       <button id="pause-button" class="icon-button pause-button" aria-label="Pausa">Ⅱ</button>
       <button class="drive-control brake-control" data-control="brake" aria-label="Frenar y marcha atrás">◀</button>
@@ -176,6 +188,13 @@ app.innerHTML = `
 `;
 
 const garageScreen = getElement("garage-screen");
+const pit = getElement('pit');
+const objective = getElement('objective');
+const modeSelect = document.querySelector<HTMLSelectElement>('#mode')!;
+const level = document.querySelector<HTMLSelectElement>('#level')!;
+const words = (window as Window & {LearningWords?: Word[]}).LearningWords ?? [];
+const mission = getElement('mission');
+const nextButton = getElement('next-track-button');
 const hud = getElement("hud");
 const pauseScreen = getElement("pause-screen");
 const finishScreen = getElement("finish-screen");
@@ -245,6 +264,13 @@ if (new URLSearchParams(location.search).has("test")) {
   }) });
 }
 
+modeSelect.addEventListener('change', () => {
+  mode = modeSelect.value as Mode;
+  stage = 0;
+  selectedTrack = mode === 'cup' ? championship[0].id! : save.selectedTrack;
+  renderTracks();
+  renderGarageAdvice();
+});
 renderCars();
 renderTracks();
 renderGarageAdvice();
@@ -290,7 +316,7 @@ const learningGate = window.LearningGate.mount({
     input.releaseAll();
     audio.setPaused(familyPaused);
     if (!familyPaused) learningTimers.resume();
-    if (resumeRaceAfterGate && !familyPaused && pauseScreen.hidden && challengeScreen.hidden) {
+    if (resumeRaceAfterGate && !familyPaused && !hud.hidden && pit.hidden && pauseScreen.hidden && challengeScreen.hidden) {
       void audio.start();
       game.scene.resume("GameScene");
     }
@@ -373,8 +399,23 @@ function bindInstall(): void {
 async function startRace(): Promise<void> {
   await window.FamilyV2?.fontReady;
   if (learningLocked || familyPaused) return;
+  if ((mode === 'letters' || mode === 'words') && !words.length) {
+    mission.textContent = 'Falta el diccionario. Recarga el juego.';
+    return;
+  }
   window.FamilyV2?.touch();
   raceId = `${Date.now()}-${++raceSequence}`;
+  solved = 0;
+  objective.textContent = '';
+  const track = getTrack(selectedTrack);
+  const practice = mode === 'free';
+  const treasure = mode === 'treasure';
+  const starCount = starsLabel.parentElement!;
+  starCount.hidden = practice;
+  starCount.querySelector('span')!.textContent = treasure ? '💎' : '⭐';
+  starCount.setAttribute('aria-label', treasure ? 'Gemas recogidas' : 'Estrellas recogidas');
+  if (mode === 'cup') objective.textContent = `Etapa ${stage+1}/8`;
+  if (practice) objective.textContent = 'Libre';
   raceStars = 0;
   raceStarTotal = 0;
   void audio.start();
@@ -389,7 +430,32 @@ async function startRace(): Promise<void> {
   game.loop.wake();
   const data: GameSceneData = {
     car: getCar(selectedCar),
-    track: getTrack(selectedTrack),
+    track: practice ? {...track, obstacles: [], stars: []} : track,
+    treasure,
+    onProgress: (snapshot, seconds) => {
+      if (hud.hidden || learningLocked || familyPaused) return;
+      if (mode === 'time') {
+        const label = `${seconds.toFixed(1)} s`;
+        if (label !== objective.textContent) objective.textContent = label;
+      }
+      if (!educational(mode)) return;
+      const label = `Retos ${solved}/3`;
+      if (objective.textContent !== label) objective.textContent = label;
+      if (solved >= 3 || snapshot.checkpointIndex < 1 + 2 * solved || !snapshot.grounded ||
+          snapshot.activeLoopId || snapshot.blockedObstacleId || Math.cos(snapshot.chassis.angle) < .9) return;
+      input.releaseAll();
+      game.scene.pause('GameScene');
+      audio.stop();
+      hud.hidden = true;
+      pit.hidden = false;
+      pitStop(pit.querySelector('.modal')!, challenge(mode, level.selectedIndex, words), () => {
+        if (learningLocked || familyPaused || pit.hidden) return;
+        solved++;
+        pit.hidden = true;
+        input.releaseAll();
+        resumeRace();
+      }, showGarage);
+    },
     assists: save.settings.assists,
     reducedMotion: save.settings.reducedMotion,
     lightMode: save.settings.lightMode,
@@ -403,6 +469,7 @@ async function startRace(): Promise<void> {
       speedometer.style.setProperty("--speed", String(Math.min(1, speed / 220)));
     },
     onCheckpoint: (id) => {
+      if (practice) return;
       audio.playCheckpoint();
       showToast("✓ Punto de control");
       window.FamilyV2?.award(`${raceId}:checkpoint:${id}`, 1);
@@ -411,7 +478,7 @@ async function startRace(): Promise<void> {
     onStars: (collected, total) => {
       raceStars = collected;
       raceStarTotal = total;
-      starsLabel.textContent = `${collected}/${total}`;
+      starsLabel.textContent = `${collected}/${treasure ? treasureGoal : total}`;
       if (collected > 0) {
         starsLabel.parentElement?.classList.remove("pop");
         void starsLabel.parentElement?.offsetWidth;
@@ -423,7 +490,7 @@ async function startRace(): Promise<void> {
       showToast(STUNT_TOASTS[stunt]);
     },
     onObstacleBreak: () => showToast("💥 ¡Barricada destrozada!"),
-    onRespawn: () => showToast("¡Otra oportunidad!"),
+    onRespawn: () => !practice && showToast("¡Otra oportunidad!"),
     onChallengeFailure: handleChallengeFailure
   };
   if (!sceneAdded) {
@@ -435,29 +502,63 @@ async function startRace(): Promise<void> {
   }
 }
 
-function finishRace(): void {
+function finishRace(seconds: number): void {
   hud.hidden = true;
-  save.finished = true;
-  window.FamilyV2?.award(`${raceId}:finish`, 1);
-  saveGame(save);
-  audio.playSuccess();
-  const nextTrack = getTrack(getNextTrackId(selectedTrack));
-  const nextTrackName = nextTrack.name ?? "Bosque Turbo";
-  const best = Math.max(save.bestStars[selectedTrack] ?? 0, raceStars);
+  input.releaseAll();
+  const practice = mode === 'free';
+  const treasure = mode === 'treasure';
+  const cup = mode === 'cup';
+  const champion = cup && stage === championship.length - 1;
+  const nextTrack = cup ? championship[stage + 1] : getTrack(getNextTrackId(selectedTrack));
   const record = raceStars > (save.bestStars[selectedTrack] ?? 0);
-  save.bestStars[selectedTrack] = best;
-  saveGame(save);
-  const starLine = raceStarTotal > 0 ? `⭐ ${raceStars} de ${raceStarTotal} estrellas${record && raceStars > 0 ? " · ¡Nuevo récord!" : ""}. ` : "";
-  getElement("finish-message").textContent = `${starLine}Siguiente reto: ${nextTrackName}.`;
-  getElement("next-track-button").textContent = `SIGUIENTE: ${nextTrackName.toUpperCase()}`;
-  learningTimers.set(() => { finishScreen.hidden = false; }, save.settings.reducedMotion ? 0 : 700);
+  if (!practice) {
+    save.finished = true;
+    window.FamilyV2?.award(`${raceId}:finish`, 1);
+    if (!treasure && record) save.bestStars[selectedTrack] = raceStars;
+    saveGame(save);
+  }
+  audio.playSuccess();
+  let summary = `⭐ ${raceStars} de ${raceStarTotal} estrellas${record ? ' · ¡Nuevo récord!' : ''}`;
+  let title = '¡Leyenda!';
+  if (mode === 'time') {
+    const previous = save.bestTimes?.[selectedTrack];
+    const best = Math.min(previous ?? Infinity, seconds);
+    save.bestTimes = {...save.bestTimes, [selectedTrack]:best};
+    saveGame(save);
+    summary = `${seconds.toFixed(2)} s · Mejor: ${best.toFixed(2)} s`;
+    if (!previous || seconds < previous) title = '¡Nuevo récord!';
+  } else if (cup) {
+    title = champion ? '¡Copa ganada!' : `Etapa ${stage+1} de 8`;
+  } else if (treasure) {
+    title = raceStars >= treasureGoal ? '¡Tesoro encontrado!' : 'Busca más gemas';
+    summary = `💎 ${raceStars} · Objetivo: ${treasureGoal}`;
+  } else if (practice) {
+    title = '¡Buen viaje!';
+    summary = 'Sigue practicando a tu ritmo.';
+  } else if (educational(mode)) {
+    summary = `${solved} de 3 retos · ${levels[level.selectedIndex]}`;
+  }
+  finishScreen.querySelector('h2')!.textContent = title;
+  getElement('finish-message').textContent = summary;
+  nextButton.hidden = champion;
+  if (nextTrack) nextButton.textContent = `SIGUIENTE: ${nextTrack.name!.toUpperCase()}`;
+  finishTimer = learningTimers.set(() => { finishScreen.hidden = false; }, save.settings.reducedMotion ? 0 : 700);
 }
 
 function startNextRace(): void {
   if (learningLocked || familyPaused) return;
-  selectedTrack = getNextTrackId(selectedTrack);
-  save.selectedTrack = selectedTrack;
-  saveGame(save);
+  if (mode === 'cup') {
+    if (stage >= championship.length - 1) return;
+    selectedTrack = championship[++stage].id!;
+    if (!carCanCompleteTrack(getCar(selectedCar), getTrack(selectedTrack))) {
+      showGarage();
+      return;
+    }
+  } else {
+    selectedTrack = getNextTrackId(selectedTrack);
+    save.selectedTrack = selectedTrack;
+    saveGame(save);
+  }
   startRace();
 }
 
@@ -480,6 +581,9 @@ function resumeRace(): void {
 }
 
 function showGarage(): void {
+  if (finishTimer !== undefined) learningTimers.clear(finishTimer);
+  pit.hidden = true;
+  pit.querySelector('.modal')!.replaceChildren();
   if (sceneAdded) game.scene.stop("GameScene");
   audio.stop();
   pauseScreen.hidden = true;
@@ -560,6 +664,7 @@ function renderTracks(): void {
 }
 
 function stepGallery(kind: "car" | "track", direction: number): void {
+  if (mode === "cup" && kind === "track") return;
   if (kind === "car") {
     selectedCar = CARS[(CARS.findIndex(car => car.id === selectedCar) + direction + CARS.length) % CARS.length].id;
     save.selectedCar = selectedCar; renderCars(); renderTracks();
@@ -579,7 +684,21 @@ function renderGarageAdvice(): void {
   const advice = getElement("track-advice");
   const track = getTrack(selectedTrack);
   const car = getCar(selectedCar);
-  const requirements = track.requirements ?? [];
+  const cup = mode === 'cup';
+  level.hidden = !educational(mode);
+  mission.hidden = mode === 'classic';
+  mission.textContent = cup ? `Etapa ${stage+1}/8 · ${track.name}` : modes[mode][1];
+  if (mode === 'time' && save.bestTimes?.[selectedTrack]) mission.textContent = `Mejor: ${save.bestTimes[selectedTrack]!.toFixed(2)} s`;
+  const gallery = getElement('track-gallery');
+  gallery.classList.toggle('fixed-stage', cup);
+  gallery.tabIndex = cup ? -1 : 0;
+  gallery.querySelectorAll('button').forEach(button => button.disabled = cup);
+  document.querySelector('.picker-label')!.textContent = cup ? 'Circuito del campeonato' : 'Elige pista';
+  if (cup && !carCanCompleteTrack(car, track)) {
+    const compatible = CARS.filter(candidate => carCanCompleteTrack(candidate, track));
+    mission.textContent += ` · Elige ${compatible.map(item => item.name).join(' o ')}`;
+  }
+  const requirements = mode === 'free' ? [] : track.requirements ?? [];
   const carRole = CAR_ROLES[car.id];
   const trackIcon = TRACK_ICONS[track.id ?? "forest"];
   if (requirements.length === 0) {
