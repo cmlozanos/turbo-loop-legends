@@ -18,6 +18,7 @@ export function pitStop(panel: HTMLElement, task: Task, resume: () => void, exit
     b.onclick = action;
     return b;
   }
+  panel.classList.toggle("has-picture", !!task.picture);
   panel.replaceChildren(title);
   if (task.picture) {
     const img = new Image();
@@ -38,6 +39,7 @@ export function pitStop(panel: HTMLElement, task: Task, resume: () => void, exit
     progress.textContent = task.answers.length === 1 ? '' : task.answers.map((item,i) =>
       reveal || i < step ? item : '＿').join(' ');
     feedback.textContent = '';
+    answers.classList.toggle('with-repeat', !!task.reveal && !complete && !reveal);
     if (complete) answers.replaceChildren(button('Seguir', resume));
     else if (reveal) answers.replaceChildren(button('Ya lo sé', () => render(false)));
     else {
@@ -49,7 +51,12 @@ export function pitStop(panel: HTMLElement, task: Task, resume: () => void, exit
         step++;
         render(false);
       })));
-      if (task.reveal) answers.append(button('Ver de nuevo', () => { step = 0; render(true); }));
+      if (task.reveal) {
+        const repeat = button('Ver de nuevo', () => { step = 0; render(true); });
+        repeat.classList.add('repeat-pattern');
+        answers.style.setProperty('--signs', String(task.options[step].length));
+        answers.append(repeat);
+      }
     }
     answers.querySelector('button')?.focus({preventScroll:true});
   }

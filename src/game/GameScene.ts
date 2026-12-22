@@ -464,7 +464,11 @@ export class GameScene extends Phaser.Scene {
           case "canyon":
             if (variant) {
               fillPolygon(g.fillStyle(dark, 1), [{ x: x - 70 * size, y: base }, { x: x - 48 * size, y: base - 95 * size }, { x: x + 50 * size, y: base - 95 * size }, { x: x + 74 * size, y: base }]);
-              g.fillStyle(0xffd9a0, 0.22).fillRect(x - 52 * size, base - 78 * size, 106 * size, 7).fillRect(x - 60 * size, base - 46 * size, 122 * size, 6);
+              g.fillGradientStyle(0xd58152, dark, dark, dark, .9)
+                .fillRect(x - 47 * size, base - 95 * size, 96 * size, 95 * size);
+              g.fillStyle(0xffd9a0, 0.28).fillRect(x - 52 * size, base - 78 * size, 106 * size, 4)
+                .fillRect(x - 60 * size, base - 46 * size, 122 * size, 3);
+              g.fillStyle(0x502d32, .45).fillTriangle(x + 10 * size, base - 95 * size, x - 8, base, x + 42, base);
             } else {
               g.fillStyle(0x3f7d4a, 1).fillRoundedRect(x - 9 * size, base - 105 * size, 18 * size, 105 * size, 8 * size);
               g.fillRoundedRect(x - 36 * size, base - 74 * size, 13 * size, 40 * size, 6 * size).fillRect(x - 36 * size, base - 44 * size, 30 * size, 11 * size);
@@ -773,7 +777,17 @@ export class GameScene extends Phaser.Scene {
   }
 
   private createVehicle(): void {
+    // Lamp centres in the 320×150 artwork viewBox, relative to the sprite origin.
+    const { id, bodyScale } = this.sceneData.car;
+    const [headX, headY, tailX, tailY] = {
+      comet: [297, 94, 20, 87], lynx: [296, 81, 19, 79], titan: [297, 83, 16, 75],
+      spark: [275, 97, 41, 84], gecko: [298, 96, 18, 86], mammoth: [296, 69, 16, 68],
+    }[id];
+    const x = (headX - 160) * 2 * bodyScale, y = (headY - 75) * 2 * bodyScale;
     this.vehicleLights = this.add.graphics().setDepth(4);
+    this.vehicleLights.fillStyle(0xffedb5, 0.12).fillTriangle(x, y, 210, y - 24, 210, y + 34);
+    this.vehicleLights.fillStyle(0xffedb5, 0.42).fillEllipse(x, y, 18, 13);
+    this.vehicleLights.fillStyle(0xff5147, 0.48).fillEllipse((tailX - 160) * 2 * bodyScale, (tailY - 75) * 2 * bodyScale, 16, 13);
     this.vehicleShadow = this.add.graphics().setDepth(2);
     this.suspension = this.add.graphics().setDepth(4);
     this.turboFlame = this.add.graphics().setDepth(4);
@@ -794,43 +808,101 @@ export class GameScene extends Phaser.Scene {
   }
 
   private makeWheel(): Phaser.GameObjects.Image {
-    const radius = this.sceneData.car.wheelRadius;
-    const key = `wheel-${this.sceneData.car.id}`;
-    if (this.textures.exists(key)) return this.add.image(0, 0, key).setDepth(6);
-    const wheel = this.make.graphics({}, false);
-    wheel.translateCanvas(radius + 3, radius + 3);
-    // Tyre: tread blocks, a lit sidewall and a deep-dish alloy with brake and caliper.
-    wheel.fillStyle(0x090b0f).fillCircle(0, 0, radius);
-    wheel.lineStyle(2.6, 0x48515e, 1);
-    for (let i = 0; i < 24; i++) {
-      const a = i * Math.PI / 12;
-      wheel.lineBetween(Math.cos(a) * radius, Math.sin(a) * radius, Math.cos(a + 0.09) * (radius - 4), Math.sin(a + 0.09) * (radius - 4));
+    const { id, wheelRadius } = this.sceneData.car;
+    const key = `wheel-${id}`;
+    const size = (wheelRadius + 3) * 2;
+    if (!this.textures.exists(key)) {
+      // Bake once at 2x; both axles and subsequent runs share the same quad art.
+      const texture = this.textures.createCanvas(key, size * 2, size * 2)!;
+      const ctx = texture.getContext();
+      ctx.save();
+      ctx.translate(size, size);
+      ctx.scale(wheelRadius / 25, wheelRadius / 25);
+      this.paintWheel(ctx);
+      ctx.restore();
+      texture.refresh();
     }
-    wheel.fillStyle(0x232931).fillCircle(0, 0, radius * 0.88);
-    wheel.lineStyle(1.5, 0x3a424d, 0.9).strokeCircle(0, 0, radius * 0.8);
-    wheel.fillStyle(0x0d1014).fillCircle(0, 0, radius * 0.66);
-    wheel.fillStyle(0x3a424d).fillCircle(0, 0, radius * 0.62);
-    wheel.fillStyle(0x20262e).fillCircle(0, 0, radius * 0.58);
-    wheel.fillStyle(0x8a949f).fillCircle(0, 0, radius * 0.4);
-    wheel.fillStyle(0x5c6570).fillCircle(0, 0, radius * 0.35);
-    wheel.fillStyle(this.sceneData.car.accent).slice(0, 0, radius * 0.5, -1.25, -0.35, false).fillPath();
-    wheel.fillStyle(0x5c6570).fillCircle(0, 0, radius * 0.3);
-    const spokes = {comet:5, lynx:6, titan:8, spark:3, gecko:7, mammoth:4}[this.sceneData.car.id];
+    return this.add.image(0, 0, key).setScale(0.5).setDepth(6);
+  }
+
+  private paintWheel(ctx: CanvasRenderingContext2D): void {
+    const { id, accent } = this.sceneData.car;
+    const trim = `#${accent.toString(16).padStart(6, "0")}`;
+    const spokes = { comet: 5, lynx: 6, titan: 8, spark: 3, gecko: 7, mammoth: 4 }[id];
+    const rugged = id === "lynx" || id === "mammoth";
+    const blocks = rugged ? 18 : 30;
+    const turn = Math.PI * 2;
+    const disc = (r: number, color: string | CanvasGradient) => {
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, turn);
+      ctx.fillStyle = color;
+      ctx.fill();
+    };
+    const alloy = ctx.createLinearGradient(-12, -32, 12, 32);
+    alloy.addColorStop(0, "#ffffff");
+    alloy.addColorStop(0.42, "#94b2cf");
+    alloy.addColorStop(0.5, "#435475");
+    alloy.addColorStop(0.77, "#effaff");
+    alloy.addColorStop(1, "#7891ad");
+    disc(rugged ? 46 : 49, "#070c16");
+    ctx.save();
+    for (let i = 0; i < blocks; i++) {
+      ctx.rotate(turn / blocks);
+      ctx.fillStyle = "#344056";
+      ctx.fillRect(rugged ? -5 : -3, -49.5, rugged ? 10 : 6, rugged ? 8 : 5);
+    }
+    ctx.restore();
+    const rubber = ctx.createRadialGradient(0, 0, 31, 0, 0, 45);
+    rubber.addColorStop(0, "#080d17");
+    rubber.addColorStop(0.68, "#333e50");
+    rubber.addColorStop(1, "#080d17");
+    disc(45, rubber);
+    ctx.strokeStyle = trim;
+    ctx.lineWidth = 3;
+    ctx.setLineDash(id === "gecko" ? [5, 7] : [30, 6, 5, 78.38]);
+    ctx.beginPath();
+    ctx.arc(0, 0, 38, 0, turn);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Recessed ventilated rotor, machined rim and faceted spokes.
+    if (rugged) ctx.scale(0.86, 0.86);
+    disc(35, alloy);
+    disc(31, "#081022");
+    disc(25, "#576982");
+    disc(18, "#18243a");
+    const width = id === "mammoth" ? 10 : id === "spark" ? 8 : 5;
+    const sweep = id === "spark" ? 10 : id === "comet" ? 6 : 0;
     for (let i = 0; i < spokes; i++) {
-      const a = -Math.PI / 2 + i * (Math.PI * 2 / spokes);
-      const along = { x: Math.cos(a), y: Math.sin(a) }, across = { x: -Math.sin(a), y: Math.cos(a) };
-      const corner = (distance: number, half: number): Point => ({ x: along.x * radius * distance + across.x * radius * half, y: along.y * radius * distance + across.y * radius * half });
-      fillPolygon(wheel.fillStyle(0x6c7682), [corner(0.14, -0.11), corner(0.61, -0.17), corner(0.61, 0.17), corner(0.14, 0.11)]);
-      fillPolygon(wheel.fillStyle(0xd3dbe3), [corner(0.14, -0.11), corner(0.61, -0.17), corner(0.61, 0.03), corner(0.14, 0.02)]);
+      ctx.rotate(turn / spokes);
+      ctx.fillStyle = "#101728";
+      ctx.fillRect(7, -21, 4, 4);
+      ctx.beginPath();
+      ctx.moveTo(-4, -6);
+      ctx.lineTo(sweep - width, -30);
+      ctx.lineTo(sweep + width, -30);
+      ctx.lineTo(4, -6);
+      ctx.closePath();
+      ctx.strokeStyle = "#101728";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = alloy;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(sweep, -29);
+      ctx.lineTo(sweep + width, -29);
+      ctx.fillStyle = id === "titan" ? trim : "#475979";
+      ctx.fill();
     }
-    wheel.lineStyle(Math.max(2, radius * 0.08), 0xc6cfd8, 1).strokeCircle(0, 0, radius * 0.62);
-    wheel.fillStyle(0xe6edf3).fillCircle(0, 0, radius * 0.17);
-    wheel.fillStyle(this.sceneData.car.accent).fillCircle(0, 0, radius * 0.07);
-    wheel.lineStyle(1.6, 0xffffff, 0.35).beginPath().arc(0, 0, radius * 0.84, Math.PI * 1.08, Math.PI * 1.42).strokePath();
-    wheel.lineStyle(2, this.sceneData.car.accent).beginPath().arc(0, 0, radius * 0.75, 0.2, 0.9).strokePath();
-    wheel.generateTexture(key, (radius + 3) * 2, (radius + 3) * 2);
-    wheel.destroy();
-    return this.add.image(0, 0, key).setDepth(6);
+    disc(11, alloy);
+    disc(9, "#10192a");
+    disc(5, trim);
+    ctx.fillStyle = "#ffffff";
+    for (let i = 0; i < 4; i++) {
+      ctx.rotate(Math.PI / 2);
+      ctx.fillRect(-1, -8, 2, 2);
+    }
   }
 
   private createDust(): void {
@@ -872,12 +944,6 @@ export class GameScene extends Phaser.Scene {
     const height = Math.max(0, snapshot.chassis.position.y - surface - 1.1);
     this.vehicleShadow.clear().fillStyle(0x07101c, Math.max(0.08, 0.3 - height * 0.018));
     if (!snapshot.activeLoopId) this.vehicleShadow.fillEllipse(chassisPoint.x + 9, ORIGIN.y - surface * PIXELS_PER_METRE + 7, Math.max(34, 115 - height * 5), 15);
-    this.vehicleLights.clear().setPosition(chassisPoint.x, chassisPoint.y).setRotation(-snapshot.chassis.angle);
-    if (this.appearance === "dark") {
-      this.vehicleLights.fillStyle(0xffedb5, 0.1).fillTriangle(48, 0, 210, -24, 210, 34);
-      this.vehicleLights.fillStyle(0xffedb5, 0.85).fillEllipse(52, 1, 9, 7);
-      this.vehicleLights.fillStyle(0xff5147, 0.8).fillEllipse(-54, 0, 6, 7);
-    }
     const compression = this.squash * 30;
     const shiftX = Math.sin(snapshot.chassis.angle) * compression;
     const shiftY = Math.cos(snapshot.chassis.angle) * compression;
@@ -929,7 +995,10 @@ export class GameScene extends Phaser.Scene {
     }
     this.chassis.setPosition(chassisPoint.x + shiftX, chassisPoint.y + shiftY).setRotation(-snapshot.chassis.angle);
     const bodyScale = this.sceneData.car.bodyScale * (this.sceneData.lightMode ? 2.5 : 1);
-    this.chassis.setScale(bodyScale * (1 + this.squash * 0.45), bodyScale * (1 - this.squash));
+    const stretch = 1 + this.squash * 0.45, squash = 1 - this.squash;
+    this.chassis.setScale(bodyScale * stretch, bodyScale * squash);
+    this.vehicleLights.setVisible(this.appearance === "dark").setPosition(this.chassis.x, this.chassis.y)
+      .setRotation(this.chassis.rotation).setScale(stretch, squash);
     this.placeObject(this.rearWheel, snapshot.rearWheel.position, snapshot.rearWheel.angle);
     this.placeObject(this.frontWheel, snapshot.frontWheel.position, snapshot.frontWheel.angle);
   }

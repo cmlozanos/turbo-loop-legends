@@ -780,55 +780,218 @@ html.family-v2 .selection-gallery .track-stars { background: #07162c; padding: 4
   html.family-v2 .selection-gallery .track-icon { margin-bottom: clamp(6px, calc(var(--game-vh,1vh) * 5 - 22px), 54px); }
 }
 
-/* The mode shares the launch row; it never displaces the driving controls. */
+/* Native mode controls, fixed championship stage and educational stops. */
 .garage-launch select, .mission-row select {
-  min-height: 44px; min-width: 0; padding: 4px 12px; border: 0; border-radius: 16px;
+  min-width: 0; padding-inline: 12px; border: 0;
   color: var(--family-ink); background: var(--family-panel); font: inherit; box-shadow: var(--tl-shadow);
 }
-.garage-launch select { width: min(45%, 280px); }
-html.family-v2 #play-button { min-width: 0; width: min(44%, 320px); padding-inline: 6px; }
-.mission-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
-.mission-row .track-advice { flex: 1; }
-#mission { flex: 2; font-size: clamp(.78rem, 1.6vw, 1.1rem); }
-#objective { font-size: .83rem; color: #ffdc78; }
+html.family-v2 #play-button { min-width: 0; padding-inline: 6px; }
+.mission-row { display: flex; align-items: center; justify-content: center; }
+#objective { color: #ffdc78; }
 #track-gallery.fixed-stage { display: block; width: min(100%, 480px); margin: auto; }
-.fixed-stage .gallery-arrow, .fixed-stage .track-card:not([aria-pressed=true]),
-html.family-v2 #next-track-button[hidden], .star-count[hidden] { display: none; }
 .fixed-stage button { cursor: default; }
-html.family-v2 #pit { padding: 76px 10px 8px; background: #071730bd; }
+html.family-v2 #pit { background: #071730bd; }
 html.family-v2 #pit .modal { max-height: 100%; overflow-y: auto; padding: 12px; }
-html.family-v2 #pit h2 { font-size: clamp(1.1rem, 3vw, 1.7rem); line-height: 1.6; }
-#pit img { width: clamp(60px, 19vh, 150px); background: white; border-radius: 16px; }
-#pit .sequence { font-size: clamp(1.25rem, 4vw, 2rem); }
-#pit .answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
-#pit button { min-width: 52px; min-height: 44px; padding: 4px 14px; font: inherit; }
-#pit .answers button { color: white; background: #194680; font-size: 1.35rem; }
-#pit p { margin: 3px; }
+#pit img { width: clamp(60px, calc(var(--game-vh) * 19), 150px); background: white; border-radius: 16px; }
+#pit button { min-height: 44px; font: inherit; }
+#pit .answers button { color: white; background: #194680; }
 #pit button:focus-visible, .garage select:focus-visible { outline: 3px solid #dd8100; outline-offset: 2px; }
-@media (max-width: 600px) {
-  .garage-launch { gap: 5px; }
-  .garage-launch select { width: 65%; padding-inline: 4px; font-size: .85rem; }
-  html.family-v2 #play-button { width: 35%; }
-  .mission-row { flex-wrap: wrap; }
-  #mission { flex-basis: 100%; order: 1; }
-}
-@media (max-height: 520px) {
-  #mission { font-size: .76rem; line-height: 1.4; }
-  html.family-v2 #pit { padding-top: 62px; }
-  html.family-v2 #pit .modal { padding: 5px; }
-  #pit img { float: left; margin: 0 6px; }
-  #pit button { padding-inline: 9px; }
-}
 #pit small { display: block; font-size: .68rem; line-height: 1.6; }
-@media (min-width: 700px) and (min-height: 570px) {
-  html.family-v2 .selection-gallery .car-card[aria-pressed=true] .car-preview img {
-    transform: scale(1.18); transform-origin: center 68%;
-  }
-  html.family-v2 .selection-gallery .car-preview { margin-bottom: 7px; }
+
+/* Shared alignment and spacing for the native screens. */
+html.family-v2 .app-shell {
+  --row: clamp(44px, calc(var(--game-vh) * 8), 54px);
+  --edge: max(12px, env(safe-area-inset-left), env(safe-area-inset-right));
 }
-@media (max-height: 520px) and (min-width: 600px) {
-  html.family-v2.game-short .selection-gallery .car-preview {
-    height: clamp(30px, calc(var(--game-vh, 1vh) * 42 - 105px), 80px);
-  }
-  html.family-v2.game-short .selection-gallery .car-preview::before { inset-inline: 17%; }
+html.family-v2 .screen { grid-template: minmax(0, 1fr) / minmax(0, 1fr); }
+html.family-v2 .garage { gap: clamp(5px, var(--game-vh), 12px); }
+html.family-v2 .garage-header { display: grid; align-items: center; min-height: 0; }
+html.family-v2 .garage-header h1 { font-size: clamp(20px, 3vw, 36px); line-height: 2; }
+html.family-v2 .gallery-arrow, html.family-v2 .hud button {
+  display: grid; place-items: center; align-content: center; padding: 0; line-height: 1;
+}
+html.family-v2 .gallery-arrow { height: var(--row); min-height: 44px; font-size: 0; }
+html.family-v2 .selection-gallery .car-card strong { line-height: 2; }
+html.family-v2 .selection-gallery .car-preview { margin: 0; height: clamp(70px, calc(var(--game-vh) * 20), 176px); }
+html.family-v2 .selection-gallery .car-preview img { transform: none; }
+html.family-v2 .selection-gallery .car-card:not([aria-pressed=true]) img { height: 84%; top: 12%; }
+html.family-v2 .selection-gallery .car-preview::before { inset: 69% 5% 0; }
+html.family-v2 .selection-gallery .car-card {
+  background: radial-gradient(ellipse at 50% 10%, #fff9, transparent 66%),
+    linear-gradient(180deg, #8faac5, #dbefff 57%, #88a4c1 58%, #eaf4ff 85%);
+}
+html.family-v2 .selection-gallery .car-card[aria-pressed=true]::after { content: none; }
+html.family-v2 .selection-gallery .track-card { display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; }
+html.family-v2 .selection-gallery .track-icon { position: absolute; top: 5px; left: 6px; margin: 0; }
+html.family-v2 .selection-gallery .track-card { padding-top: clamp(36px, calc(var(--game-vh) * 7), 75px); }
+html.family-v2 .selection-gallery .track-card strong { line-height: 1.9; padding: 0; }
+html.family-v2 .selection-gallery .track-map { height: clamp(18px, calc(var(--game-vh) * 3.5), 28px); }
+html.family-v2 .track-picker { gap: 0; }
+html.family-v2 .picker-label { margin: 0; line-height: 2; }
+html.family-v2 .garage-launch, .mission-row { width: min(100%, 700px); justify-self: center; gap: 10px; }
+html.family-v2 .garage-launch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html.family-v2 .garage-launch #mode, html.family-v2 .garage-launch #play-button, .mission-row select {
+  height: var(--row); min-height: 44px; padding-block: 0; border-radius: 15px;
+}
+html.family-v2 .garage-launch #mode, html.family-v2 .garage-launch #play-button { width: 100%; font-size: clamp(1rem, 2vw, 1.23rem); }
+html.family-v2 .mission-row .track-advice { flex: 0 1 auto; padding: 0 10px; min-height: var(--row); border-radius: 15px; }
+html.family-v2 .visual-choice { gap: 6px; line-height: 1.3; font-size: clamp(1rem, 2.3vw, 1.3rem); }
+html.family-v2 .visual-choice :is(b,em) { min-width: 24px; min-height: 24px; }
+html.family-v2 .visual-choice small { padding-left: 2px; letter-spacing: 0; }
+#mission { line-height: 2; font-size: clamp(.8rem, 1.48vw, 1rem); }
+html.family-v2 .mission-row { flex-wrap: nowrap; }
+html.family-v2 .mission-row #mission { flex: 1; order: 0; }
+@media (max-width: 900px) {
+  html.family-v2 .garage-header { padding: 0; }
+  html.family-v2 .garage-header h1 { font-size: clamp(18px, 3.1vw, 25px); }
+}
+@media (max-width: 655px) {
+  html.family-v2 .selection-gallery [data-gallery-position]:not([data-gallery-position="0"]) { display: none; }
+  html.family-v2 .mission-row { gap: 5px; }
+  html.family-v2 .mission-row .track-advice { padding-inline: 4px; }
+  html.family-v2 .visual-choice { gap: 3px; }
+  html.family-v2 .garage-launch { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 6px; }
+  html.family-v2 .garage-launch #mode { font-size: .85rem; padding-inline: 4px; }
+}
+@media (max-width: 540px) {
+  html.family-v2 .mission-row { flex-wrap: wrap; }
+  html.family-v2 .mission-row #mission { flex: 1 0 100%; order: 1; }
+  html.family-v2 #garage-screen { padding: 70px 10px 8px; }
+  html.family-v2 .garage { gap: 4px; }
+  html.family-v2 .selection-gallery .car-preview { height: clamp(52px, calc(var(--game-vh) * 17), 150px); }
+}
+html.family-v2.game-short .garage { gap: 3px; }
+html.family-v2.game-short .garage-header { padding: 0; min-height: 52px; }
+html.family-v2.game-short .garage-header h1 { line-height: 2; }
+html.family-v2.game-short .selection-gallery .car-preview { height: clamp(28px, calc(var(--game-vh) * 56 - 140px), 110px); }
+html.family-v2.game-short .selection-gallery .car-card strong { font-size: .8rem; }
+html.family-v2.game-short .selection-gallery .track-card { padding: 3px 5px; }
+html.family-v2.game-short .selection-gallery .track-map { height: 16px; }
+html.family-v2.game-short #track-gallery { padding-block: 0; min-height: 0; }
+html.family-v2.game-short .selection-gallery :is(.track-grid,.car-grid) { padding-block: 3px; }
+html.family-v2.game-short .picker-label { display: none; }
+html.family-v2.game-short #mission { font-size: .76rem; }
+html.family-v2.game-short .brand-lockup { justify-items: start; }
+html.family-v2.game-short .selection-gallery .track-icon { display: none; }
+html.family-v2.game-short .selection-gallery .role-icon { display: none; }
+
+/* The two utility actions form a pair opposite the family bar. */
+html.family-v2 .app-shell .hud {
+  --drive-size: clamp(64px, calc(var(--game-vmin) * 15), 94px);
+  --utility-size: clamp(44px, calc(var(--game-vmin) * 7), 52px);
+}
+html.family-v2 .hud .reset-button { left: var(--edge); }
+html.family-v2 .hud .pause-button { right: auto; left: calc(var(--edge) + var(--utility-size) + 8px); }
+html.family-v2 .hud .icon-button { top: max(12px, env(safe-area-inset-top)); }
+html.family-v2 .hud .brake-control { left: var(--edge); }
+html.family-v2 .hud .throttle-control { right: var(--edge); }
+html.family-v2 .hud .turbo-control {
+  left: calc(var(--edge) + var(--drive-size) + 12px); border-radius: 32%;
+  width: var(--drive-size); min-width: 0; height: var(--drive-size); min-height: 0; gap: 4px;
+}
+html.family-v2 .hud .speedometer {
+  display: grid; grid-template-columns: auto auto; align-items: center; gap: 0 8px;
+  top: max(12px, env(safe-area-inset-top)); min-width: 0; padding: 5px 12px 8px;
+}
+html.family-v2 .hud .speed-value { font-size: clamp(20px, 4vmin, 28px); line-height: 1.45; }
+html.family-v2 .hud .speed-unit { font-size: 12px; }
+html.family-v2 .hud .star-count, #objective { grid-column: 1/-1; margin: 0; line-height: 1.65; font-size: 13px; }
+html.family-v2 .hud .toast { top: 112px; padding: 5px 12px; font-size: .9rem; }
+@media (max-width: 655px) {
+  html.family-v2 .hud .pause-button { left: auto; right: var(--edge); }
+  html.family-v2 .hud .icon-button, html.family-v2 .hud .speedometer { top: 76px; }
+  html.family-v2 .hud .toast { top: 174px; }
+}
+@media (max-height: 520px) and (min-width: 481px) {
+  html.family-v2 .hud .speedometer { left: 44%; top: 8px; gap: 0 6px; padding: 3px 8px 6px; }
+  html.family-v2 .hud .icon-button { top: 12px; }
+  html.family-v2 .hud .pause-button { left: calc(var(--edge) + var(--utility-size) + 8px); right: auto; }
+  html.family-v2 .hud .toast { top: 64px; left: var(--edge); max-width: 30%; font-size: .78rem; }
+}
+
+/* Reserve space for the persistent toolbar, then centre the panel in what remains. */
+html.family-v2 .screen:not(#garage-screen) { padding: 76px var(--edge) 10px; }
+html.family-v2 .screen .modal { width: min(100%, 540px); padding: clamp(12px, 3vmin, 26px); }
+html.family-v2 .screen .modal h2 { font-size: clamp(1.25rem, 4vmin, 2rem); line-height: 1.7; }
+html.family-v2 .screen .modal p { margin: 5px 0; line-height: 1.8; }
+html.family-v2 .modal-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+html.family-v2 .modal-actions button {
+  width: 100%; border-radius: 14px; padding: 5px 8px; min-height: var(--row); font-size: 1rem; line-height: 1.8;
+}
+html.family-v2 #next-track-button { grid-column: 1/-1; }
+html.family-v2 #challenge-screen .modal-actions { grid-template-columns: 1fr; }
+html.family-v2 #pit .modal { display: grid; justify-items: center; gap: 4px; }
+#pit .sequence:empty, #pit p:empty { display: none; }
+#pit .answers { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; margin: 0; gap: 8px; }
+#pit .answers button { min-width: 44px; padding: 4px; border-radius: 12px; font-size: 1.12rem; }
+#pit .answers button:only-child { width: min(240px, 100%); justify-self: center; }
+#pit .modal > button { width: min(240px, 100%); border-radius: 12px; }
+
+@media (max-width: 510px) {
+  #pit .answers { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0,1fr)); }
+  #pit .answers button:only-child { grid-column: 1/-1; }
+  html.family-v2 .modal-actions button { font-size: .9rem; }
+}
+html.family-v2.game-short .screen:not(#garage-screen) { padding: 64px var(--edge) 6px; }
+html.family-v2.game-short .screen .modal { padding: 8px 12px; border-radius: 18px; }
+html.family-v2.game-short .modal-actions { gap: 6px; margin-top: 6px; }
+html.family-v2.game-short .screen .modal p { margin: 2px 0; font-size: .83rem; }
+html.family-v2.game-short .screen .modal h2 { font-size: 1.15rem; }
+html.family-v2.game-short #challenge-screen .modal-actions { grid-template-columns: repeat(2,minmax(0,1fr)); }
+html.family-v2.game-short .modal-actions button { font-size: .85rem; }
+
+
+html.family-v2 .gallery-arrow::before {
+  content: ''; width: 9px; height: 9px; border: solid currentColor; border-width: 0 3px 3px 0;
+  transform: translateX(-2px) rotate(-45deg);
+}
+html.family-v2 .gallery-arrow:first-child::before { transform: translateX(2px) rotate(135deg); }
+html.family-v2 #track-gallery.fixed-stage .gallery-arrow,
+html.family-v2 #track-gallery.fixed-stage .track-card:not([aria-pressed=true]) { display: none; }
+html.family-v2 .app-shell .splash-art { display: none; }
+html.family-v2 .garage-header h1 { white-space: nowrap; }
+html.family-v2.game-short #pit .modal.has-picture {
+  grid-template-columns: 20% minmax(0,1fr); column-gap: 10px;
+}
+html.family-v2.game-short #pit .has-picture img { grid-area: 1 / 1 / 6 / 2; align-self: center; width: 100%; }
+html.family-v2.game-short #pit .has-picture > :not(img) { grid-column: 2; }
+html.family-v2 #pit .modal small { order: 1; }
+html.family-v2.game-short #pit .has-picture small { grid-column: 1/-1; }
+html.family-v2.game-short #pit .answers button { font-size: .95rem; }
+@media(max-width: 540px) and (min-height: 521px) {
+  html.family-v2 .selection-gallery .car-preview { height: clamp(54px, calc(var(--game-vh) * 36 - 128px), 150px); }
+  html.family-v2 .mission-row #mission { line-height: 1.75; }
+}
+html.family-v2 #pit .sequence { font-size: clamp(1.15rem, 3vmin, 1.6rem); line-height: 1.6; }
+html.family-v2.game-short #pit h2 { font-size: 1.15rem; line-height: 1.6; }
+html.family-v2.game-short #pit .modal { padding: 5px 10px; gap: 2px; }
+html.family-v2.game-short #pit .answers { grid-auto-flow: column; grid-template-columns: none; }
+html.family-v2.game-short #pit .answers button:only-child { grid-column: auto; }
+
+html.family-v2.game-short #pit .modal p { margin: 0; }
+html.family-v2.game-short #garage-screen { padding: 6px 12px; }
+@media (max-width:540px) and (orientation:landscape) {
+  html.family-v2.game-short .mission-row { flex-wrap: nowrap; }
+  html.family-v2.game-short .mission-row #mission { order: 0; flex: 1; }
+  html.family-v2.game-short .garage-header h1 { font-size: 1rem; }
+}
+@media (max-width:540px) and (orientation:portrait) {
+  html.family-v2.game-short .garage-header { min-height: 30px; }
+  html.family-v2.game-short .brand-lockup { justify-items: center; }
+  html.family-v2.game-short #garage-screen { padding-top: 68px; }
+}
+@media(max-width: 430px) {
+  html.family-v2.game-short #pit .modal.has-picture { grid-template-columns: minmax(0,1fr); }
+  html.family-v2.game-short #pit .has-picture img { grid-area: auto; width: 58px; }
+  html.family-v2.game-short #pit .has-picture > :not(img) { grid-column: 1; }
+  html.family-v2.game-short #pit .answers { grid-template-columns: repeat(2,minmax(0,1fr)); grid-auto-flow: row; }
+  html.family-v2.game-short #pit .answers button:only-child { grid-column: 1/-1; }
+}
+
+#pit .answers .repeat-pattern { grid-row: 2; grid-column: 1/-1; font-size: .9rem; }
+@media (min-width: 511px), (min-width: 431px) and (max-height: 520px) {
+  html.family-v2 #pit .modal .answers.with-repeat { grid-template-columns: repeat(var(--signs), minmax(0, 1fr)); }
+}
+@media(max-width: 430px), (max-width:510px) and (min-height:521px) {
+  #pit .answers .repeat-pattern { grid-row: auto; }
 }

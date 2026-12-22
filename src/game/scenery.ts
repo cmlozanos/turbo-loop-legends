@@ -43,8 +43,10 @@ export function paintScenery(layers: Phaser.GameObjects.Graphics[], theme: Track
   } else {
     for (let i = -1; i < 9; i++) {
       const x = i * 440, y = 105 + ((i + 2) * 83) % 151;
-      sky.fillStyle(0xfffae1, .33).fillEllipse(x, y, 234, 22, 10).fillEllipse(x + 27, y - 13, 105, 39, 10);
-      sky.fillStyle(0xffffff, .27).fillTriangle(x - 155, y + 16, x + 38, y + 13, x - 10, y + 21);
+      const span = 72 + ((i + 2) * 37) % 65;
+      sky.fillStyle(0xfffae1, .35).fillEllipse(x, y, span * 2, 18, 20)
+        .fillEllipse(x + 20, y - 11, span, 32, 18)
+        .fillEllipse(x - 24, y - 6, span * .8, 22, 16);
     }
   }
   if (track === "glacier") {
@@ -54,7 +56,7 @@ export function paintScenery(layers: Phaser.GameObjects.Graphics[], theme: Track
       sky.fillStyle(0x94afff, .24).fillTriangle(x, y, x + 270, y + 27, x + 435, y + 122);
     }
   }
-  for (const r of [252, 154, 96, 66]) disc(sky, sun, 127, r, halo, .05 + 4 / r, 24);
+  for (let r = 204; r >= 48; r -= 12) disc(sky, sun, 127, r, halo, 1.9 / r, 40);
   if (track === "moon") {
     sky.fillStyle(0xffc5c5, .52).fillEllipse(sun, 127, 280, 36, 28);
     disc(sky, sun, 127, 75, light(0xffc17d, 0x77d9f1), 1, 40);
@@ -109,11 +111,19 @@ export function paintScenery(layers: Phaser.GameObjects.Graphics[], theme: Track
       }
       case "canyon": {
         const rock = light(0xf19755, 0xa65464);
-        ridge.fillStyle(far).fillTriangle(x - 390, 630, x - 35, y, x + 400, 630);
-        ridge.fillStyle(rock).fillRect(x - 98, y, 186, 315).fillRect(x - 134, y + 107, 237, 215);
-        ridge.fillStyle(shade, .6).fillRect(x + 19, y, 69, 313).fillTriangle(x + 21, y + 35, x - 73, y + 305, x + 61, y + 305);
-        ridge.fillStyle(accent, .62).fillRect(x - 105, y - 5, 202, 10).fillRect(x - 98, y + 66, 117, 7);
-        ridge.fillStyle(shade, .44).fillRect(x - 134, y + 109, 239, 15);
+        // Eroded sandstone ledges vary in width and depth across the valley.
+        const half = 52 + (i + 3) * 47 % 62;
+        ridge.fillStyle(far).fillTriangle(x - 330, 610, x, y + 12, x + 328, 610);
+        for (let band = 0; band < 5; band++) {
+          const edge = half + band * band * 6, level = y + band * 62;
+          const seam = x + edge * .28 + Math.sin(i + band) * 12;
+          const left = x - edge, right = x + edge;
+          fade(ridge, left, level, edge * 2, 64, rock, far);
+          fade(ridge, seam, level, right - seam, 64, shade, far, .85, .62);
+          ridge.fillStyle(accent, .52).fillRect(left - 4, level, edge * 2 + 8, 4);
+          ridge.fillStyle(shade, .36).fillRect(left, level + 5, edge * 2, 5)
+            .fillRect(seam - 10, level + 6, 5, 31).fillRect(left + 9, level + 40, edge * .75, 2);
+        }
         break;
       }
       case "volcano":
