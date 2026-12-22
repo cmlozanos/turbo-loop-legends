@@ -7,6 +7,7 @@ import { assetUrl } from "./assets";
 import { GameAudio } from "./game/audio";
 import { CARS, getCar, type CarId } from "./game/cars";
 import { GameScene, type GameSceneData, type Stunt } from "./game/GameScene";
+import { AdaptiveQuality } from "./game/adaptiveQuality";
 import { renderScale } from "./game/frameClock";
 import { InputController } from "./game/input";
 import { loadSave, saveGame } from "./game/state";
@@ -206,12 +207,14 @@ const game = new Phaser.Game({
   },
   render: { powerPreference: "high-performance", antialias: true }
 });
+let quality = new AdaptiveQuality();
 function resizeGame(): void {
+  quality.resetSamples();
   updateViewportVariables();
   if (!game.isBooted) return;
   const {width,height} = visibleViewport();
-  const factor = renderScale(width, height, save.settings.lightMode);
-  game.scale.resize(Math.round(width * factor), Math.round(height * factor));
+  const factor = renderScale(width, height, save.settings.lightMode) * quality.multiplier;
+  game.scale.resize(Math.max(1, Math.round(width * factor)), Math.max(1, Math.round(height * factor)));
   game.canvas.style.width = width + "px";
   game.canvas.style.height = height + "px";
   game.scale.updateBounds();
@@ -222,8 +225,15 @@ window.visualViewport?.addEventListener("resize", resizeGame);
 window.addEventListener("orientationchange", resizeGame);
 updateViewportVariables();
 window.addEventListener("blur", () => { input.releaseAll(); if (!hud.hidden) pauseRace(); });
+game.events.on(Phaser.Core.Events.PRE_STEP, (_time: number, delta: number) => {
+  if (sceneAdded && !hud.hidden && !learningLocked && !familyPaused && !document.hidden &&
+      game.scene.isActive("GameScene") && quality.sample(delta)) resizeGame();
+});
 game.events.on(Phaser.Core.Events.POST_RENDER, () => {
-  if (learningLocked || familyPaused || hud.hidden || document.hidden) game.loop.sleep();
+  if (learningLocked || familyPaused || hud.hidden || document.hidden) {
+    quality.resetSamples();
+    game.loop.sleep();
+  }
 });
 if (new URLSearchParams(location.search).has("test")) {
   Object.defineProperty(window, "__turboRead", { value: () => ({
@@ -373,6 +383,7 @@ async function startRace(): Promise<void> {
   challengeScreen.hidden = true;
   hud.hidden = false;
   input.releaseAll();
+  quality = new AdaptiveQuality();
   resizeGame();
   game.loop.wake();
   const data: GameSceneData = {
@@ -381,6 +392,7 @@ async function startRace(): Promise<void> {
     assists: save.settings.assists,
     reducedMotion: save.settings.reducedMotion,
     lightMode: save.settings.lightMode,
+    quality,
     input,
     audio,
     onSpeed: (speed) => {

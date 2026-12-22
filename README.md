@@ -27,6 +27,13 @@ cámara, las pistas, las colisiones y el progreso. Se guarda en cada dispositivo
 el modo ligero es el valor inicial cuando no existe una elección guardada.
 Una elección explícita de calidad normal o ligera se conserva, al igual que el progreso.
 
+Cada carrera empieza a la resolución del modo elegido. Si el promedio de dos
+segundos de carrera baja de 28 FPS, se reduce la resolución interna un nivel
+(100 %, 90 %, 80 % por eje). Se recupera un nivel tras tres ventanas seguidas
+de al menos 50 FPS. Las pausas, los cambios de tamaño y los saltos de más de
+250 ms descartan la muestra. El ajuste no se guarda ni modifica el área de
+juego, los controles ni el paso de la física.
+
 La física avanza a pasos de 1/60 s independientemente del renderizado: las pruebas
 comparan trayectorias, aceleración, marcha atrás y recuperación entre 10 y 120 FPS.
 La recuperación de un bloqueo prolongado está limitada a 250 ms por fotograma

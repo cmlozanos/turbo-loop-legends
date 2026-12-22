@@ -130,3 +130,32 @@ test("initial circuit submits only visible geometry and reuses wheel textures", 
   await expect.poll(async () => (await read(page)).scene?.steps ?? 0).toBeGreaterThan(10);
   expect((await read(page)).textures).toBe(after.textures);
 });
+
+test("sustained slow frames reduce raster but not the world view or touch area", async ({ page }) => {
+  await page.setViewportSize({ width: 1080, height: 810 });
+  await page.addInitScript(() => {
+    const raf = window.requestAnimationFrame.bind(window);
+    let last = -1, simulated = 0;
+    window.requestAnimationFrame = callback => raf(time => {
+      if (time !== last) {
+        simulated = last < 0 ? time : simulated + 50;
+        last = time;
+      }
+      callback(simulated);
+    });
+  });
+  await openGame(page, "?test=1");
+  await page.locator("#play-button").click();
+  await expect.poll(async () => (await read(page)).scene?.rasterMultiplier, { timeout: 15000 }).toBe(0.8);
+  const data = await read(page);
+  const { width, height } = page.viewportSize()!;
+  const scale = Math.min(0.7, 900 / Math.max(width, height)) * 0.8;
+  expect(data.width).toBe(Math.round(width * scale));
+  expect(data.height).toBe(Math.round(height * scale));
+  expect(Math.abs(data.scene.view.width - width)).toBeLessThan(3);
+  expect(data.scene.steps).toBeGreaterThanOrEqual(230);
+  const bounds = await page.locator("#game-canvas canvas").boundingBox();
+  expect(bounds?.width).toBe(width);
+  expect(bounds?.height).toBe(height);
+  console.log("Adaptive raster", data.width, data.height, data.scene.view, data.scene.steps);
+});

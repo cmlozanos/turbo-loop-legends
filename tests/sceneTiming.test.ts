@@ -65,3 +65,25 @@ it("reports physical fall recovery once without changing the physics step or inp
   scene.update(0, 1000 / 60); scene.update(0, 1000 / 60);
   expect(recovered).toHaveBeenCalledTimes(1);
 });
+
+it("preserves camera centre and pending zoom across raster changes in both directions", () => {
+  const scene = new GameScene() as any;
+  const quality = { multiplier: 1 };
+  scene.init({ quality });
+  const camera = {
+    width: 1000, height: 600, scrollX: 210, scrollY: -110, zoom: 0.55,
+    setScroll(x: number, y: number) { this.scrollX = x; this.scrollY = y; },
+    setZoom(value: number) { this.zoom = value; }
+  };
+  scene.cameras = { main: camera };
+  for (const factor of [0.9, 0.8, 0.9, 1]) {
+    const { width, height } = camera;
+    quality.multiplier = factor;
+    camera.width = 1000 * factor;
+    camera.height = 600 * factor;
+    scene.configureCamera(null, null, null, width, height);
+    expect(camera.scrollX + camera.width / 2).toBe(710);
+    expect(camera.scrollY + camera.height / 2).toBe(190);
+    expect(camera.zoom / factor).toBeCloseTo(0.55, 10);
+  }
+});

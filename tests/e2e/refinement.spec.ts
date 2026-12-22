@@ -72,7 +72,7 @@ for (const car of ["mammoth", "titan"]) {
     await page.evaluate(() => {
       const samples: {time:number;zoom:number;shake:boolean}[]=[];
       (window as any).cameraFrames=samples;
-      const collect=(time:number)=>{const data=(window as any).__turboRead();if(data.scene?.snapshot){samples.push({time,zoom:data.scene.zoom,shake:data.scene.cameraShake});}if(samples.length<15000)requestAnimationFrame(collect);};
+      const collect=(time:number)=>{const data=(window as any).__turboRead();if(data.scene?.snapshot){samples.push({time,zoom:data.scene.zoom / data.scene.rasterMultiplier,shake:data.scene.cameraShake});}if(samples.length<15000)requestAnimationFrame(collect);};
       requestAnimationFrame(collect);
     });
     await page.keyboard.down("ArrowRight");

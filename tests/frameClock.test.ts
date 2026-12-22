@@ -1,3 +1,4 @@
+import { AdaptiveQuality } from "../src/game/adaptiveQuality";
 import { describe, expect, it } from "vitest";
 import { FrameClock, renderScale } from "../src/game/frameClock";
 import { createPhysicsWorld } from "../src/game/physics";
@@ -38,4 +39,26 @@ describe("render-independent simulation", () => {
     expect(renderScale(2000, 1000, true)).toBe(0.45);
     expect(renderScale(1024, 768, false)).toBe(1);
   });
+});
+
+it("bounds adaptive raster changes and needs sustained headroom after pauses", () => {
+  const quality = new AdaptiveQuality();
+  const feed = (frames: number, ms: number) => {
+    let changes = 0;
+    for (let i = 0; i < frames; i++) if (quality.sample(ms)) changes++;
+    return changes;
+  };
+  expect(feed(39, 50)).toBe(0);
+  for (const gap of [NaN, -1, 0, 60000]) expect(quality.sample(gap)).toBe(false);
+  expect(feed(1, 50)).toBe(0);
+  expect(feed(159, 50)).toBe(2);
+  expect(quality.multiplier).toBe(0.8);
+  expect(feed(200, 25)).toBe(0);
+  expect(feed(299, 20)).toBe(0);
+  quality.resetSamples();
+  expect(feed(299, 20)).toBe(0);
+  expect(feed(1, 20)).toBe(1);
+  expect(quality.multiplier).toBe(0.9);
+  expect(feed(600, 20)).toBe(1);
+  expect(quality.multiplier).toBe(1);
 });

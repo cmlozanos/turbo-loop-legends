@@ -5,6 +5,7 @@ import { nativeAppearance, type NativeTheme } from "./appearance";
 import { drivingFocus, drivingSpan, smoothZoom } from "./sceneView";
 import { paintScenery } from "./scenery";
 import { assetUrl } from "../assets";
+import type { AdaptiveQuality } from "./adaptiveQuality";
 import { FrameClock, renderScale } from "./frameClock";
 import type { GameAudio } from "./audio";
 import type { CarSpec } from "./cars";
@@ -21,6 +22,7 @@ export interface GameSceneData {
   assists: boolean;
   reducedMotion: boolean;
   lightMode: boolean;
+  quality: AdaptiveQuality;
   input: InputController;
   audio: GameAudio;
   onSpeed: (speed: number) => void;
@@ -36,6 +38,7 @@ export interface GameSceneData {
 export type Stunt = "jump" | "loop" | "broken-loop";
 
 export class GameScene extends Phaser.Scene {
+  private rasterMultiplier = 1;
   private sceneData!: GameSceneData;
   private simulation!: PhysicsWorld;
   private backdrop: Phaser.GameObjects.Graphics[] = [];
@@ -80,6 +83,7 @@ export class GameScene extends Phaser.Scene {
 
   init(data: GameSceneData): void {
     this.sceneData = data;
+    this.rasterMultiplier = 1;
     this.clock.reset();
     this.simulationSteps = 0;
     this.decorations.length = 0;
@@ -196,7 +200,7 @@ export class GameScene extends Phaser.Scene {
     return JSON.parse(JSON.stringify({ steps: this.simulationSteps, snapshot: this.lastSnapshot,
       decorations: this.decorations.length, visibleDecorations: this.decorations.filter(item => item.graphics.visible).length,
       stars: { collected: this.starsCollected, total: this.simulation?.track.stars?.length ?? 0, sprites: this.starSprites.size },
-      zoom: this.cameras.main.zoom, scrollX: this.cameras.main.scrollX,
+      zoom: this.cameras.main.zoom, rasterMultiplier: this.rasterMultiplier, scrollX: this.cameras.main.scrollX,
       cameraShake: this.cameras.main.shakeEffect.isRunning, theme: this.appearance, decorativeMotion: this.motionAllowed(), dustAlive: (this.dust?.getAliveParticleCount() ?? 0), exhaustAlive: this.exhaust?.getAliveParticleCount() ?? 0, brakeSmokeAlive: this.brakeSmoke?.getAliveParticleCount() ?? 0,
       nativeText: this.children.list.filter((item): item is Phaser.GameObjects.Text => item instanceof Phaser.GameObjects.Text).map(item => ({ text: item.text, font: item.style.fontFamily })),
       fragments: this.fragments.size, cameraFocus: this.cameraFocus ? { x: this.cameraFocus.x, y: this.cameraFocus.y } : null,
@@ -231,15 +235,24 @@ export class GameScene extends Phaser.Scene {
     const verticalSpan = drivingSpan(this.simulation.track, this.lastSnapshot, visibleViewport().height);
     const targetZoom = factor * Math.min(1, visibleViewport().height / verticalSpan);
     // Bound both zoom directions; loop anticipation opens the view ahead of entry.
-    const zoom = this.cameras.main.zoom;
-    this.cameras.main.setZoom(smoothZoom(zoom, targetZoom, deltaMs));
+    const zoom = this.cameras.main.zoom / this.rasterMultiplier;
+    this.cameras.main.setZoom(this.rasterMultiplier * smoothZoom(zoom, targetZoom, deltaMs));
   }
 
-  private configureCamera(): void {
+  private configureCamera(_game?: unknown, _base?: unknown, _display?: unknown, oldWidth = 0, oldHeight = 0): void {
+    const next = this.sceneData.quality.multiplier;
+    if (next !== this.rasterMultiplier) {
+      // Phaser has resized the viewport. Preserve its world centre and in-flight zoom.
+      const camera = this.cameras.main;
+      camera.setScroll(camera.scrollX + (oldWidth - camera.width) / 2, camera.scrollY + (oldHeight - camera.height) / 2);
+      camera.setZoom(camera.zoom * next / this.rasterMultiplier);
+      this.rasterMultiplier = next;
+      return;
+    }
     const factor = renderScale(visibleViewport().width, visibleViewport().height, this.sceneData.lightMode);
     // A short screen needs a wider world view, not a cropped loop or hidden landing.
     const span = drivingSpan(this.simulation.track, this.lastSnapshot, visibleViewport().height);
-    this.cameras.main.setZoom(factor * Math.min(1, visibleViewport().height / span));
+    this.cameras.main.setZoom(next * factor * Math.min(1, visibleViewport().height / span));
     this.cameras.main.startFollow(this.cameraFocus, true, this.motionAllowed() ? 0.085 : 1, this.motionAllowed() ? 0.085 : 1);
     if (this.backdrop.length) paintScenery(this.backdrop, this.simulation.track.theme, this.simulation.track.id, this.appearance, visibleViewport().width);
   }
