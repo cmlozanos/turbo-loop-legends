@@ -23,3 +23,7 @@ filtros en tiempo de ejecución ni texturas descargadas.
 - Carrera: rayos y halo de sol, bruma de horizonte, suelo en degradado, viñeta (desactivada
   en modo ligero), llama de turbo por capas y HUD de cristal oscuro con barra de velocidad.
 - Se conservan la tipografía escolar común, los tokens día/noche y la barra del kit familiar.
+
+## Galería y escenarios de Turbo Loop
+
+Cada `TrackId` tiene una lámina SVG local en `src/game/posters.ts`. La misma lámina se usa en la tarjeta y en la pared del garaje. El perfil superpuesto sigue calculándose a partir de los puntos de colisión. El modo compacto conserva los mandos y el texto antes de ampliar el arte. En carrera, `src/game/scenery.ts` dibuja tres planos con variantes de día y noche; no añade cuerpos físicos ni imágenes de red. Para revisar cambios, recorrer las ocho selecciones (`gallery.spec.ts`), rotar (`layout-fit.spec.ts`), cambiar aspecto durante la carrera (`refinement.spec.ts`) y medir geometría y reutilización de texturas (`performance.spec.ts`). No equiparar carga WebGL en emulación con FPS de la tablet.

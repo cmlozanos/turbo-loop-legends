@@ -1,5 +1,6 @@
 import {visibleViewport,updateViewportVariables} from "./game/viewport";
 import { bindGallery, galleryOffset } from "./game/gallery";
+import { poster } from "./game/posters";
 import Phaser from "phaser";
 import { registerSW } from "virtual:pwa-register";
 import { nativeAppearance } from "./game/appearance";
@@ -540,6 +541,9 @@ function renderTracks(): void {
     button.hidden = Math.abs(offset) > 1;
     button.dataset.galleryPosition = String(offset);
     button.style.order = String(offset + 1);
+    const landscape = poster(track.id ?? "forest");
+    button.style.setProperty("--poster", landscape);
+    if (selectedTrack === track.id) garageScreen.style.setProperty("--poster", landscape);
     button.style.setProperty("--track-accent", `#${(track.theme?.accent ?? 0xffffff).toString(16).padStart(6, "0")}`);
     button.setAttribute("aria-pressed", String(selectedTrack === track.id));
     button.setAttribute("aria-label", `${track.name}: ${track.tagline}`);

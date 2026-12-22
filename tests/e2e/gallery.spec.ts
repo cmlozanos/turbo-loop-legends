@@ -29,3 +29,22 @@ test('horizontal galleries wrap through every unlocked choice and fit each orien
  expect(await page.locator('.car-card[aria-pressed=true]').getAttribute('aria-label')).toBe(selectedAfter);
  await page.locator('#play-button').click();await expect(page.locator('#hud')).toBeVisible();
 });
+
+test('each circuit has a decodable poster matching the garage wall', async ({page}) => {
+  await openGame(page);
+  const posters = new Set<string>();
+  for (let i = 0; i < 8; i++) {
+    const selected = page.locator('.track-card[aria-pressed=true]');
+    const poster = await selected.evaluate(async card => {
+      const url = getComputedStyle(card).getPropertyValue('--poster').trim();
+      const image = new Image();
+      image.src = url.slice(5, -2);
+      await image.decode();
+      return url;
+    });
+    expect(await page.locator('#garage-screen').evaluate(el => getComputedStyle(el).backgroundImage)).toContain(poster);
+    posters.add(poster);
+    await page.locator('#track-next').click();
+  }
+  expect(posters.size).toBe(8);
+});
